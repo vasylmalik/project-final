@@ -3,7 +3,7 @@ app:
   host-url: http://localhost
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/jira
-    username: jira
-    password: JiraRush
+    url: jdbc:postgresql://localhost:15432/jira
+    username: ${secrets.db.username}
+    password: ${secrets.db.password}
 
