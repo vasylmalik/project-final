@@ -33,14 +33,13 @@ Spring загружает `classpath:secrets.properties` через `spring.conf
 | Назначение | Обязательные переменные |
 | --- | --- |
 | PostgreSQL prod, `localhost:15432/jira` | `DB_USERNAME`, `DB_PASSWORD` |
-| PostgreSQL test, `localhost:5433/jira-test` | `TEST_DB_USERNAME`, `TEST_DB_PASSWORD` |
 | GitHub | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | GitLab | `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` |
 | SMTP | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_AUTH`, `MAIL_STARTTLS` |
 | Получатель тестовых писем | `TEST_MAIL` |
 
-Для каждого профиля нужны доступы к своей базе и общие настройки OAuth и почты.
+Для запуска приложения нужны доступ к PostgreSQL и настройки OAuth и почты.
 Пример несекретных настроек для локального SMTP-сервера и скрытого ввода пароля в Bash
 
 ```bash
@@ -49,5 +48,10 @@ export MAIL_USERNAME=sender@example.invalid TEST_MAIL=recipient@example.invalid
 read -rsp 'DB_PASSWORD> ' DB_PASSWORD && export DB_PASSWORD
 ```
 
-После настройки окружения запустите `mvn verify` для проверки и
-`mvn spring-boot:run -Dspring-boot.run.profiles=prod` для запуска приложения.
+После настройки окружения запустите приложение командой
+`mvn spring-boot:run -Dspring-boot.run.profiles=prod`.
+
+Команда `mvn verify` на Java 17 запускает тесты с профилем `test` и H2 в памяти.
+Для тестов не нужны PostgreSQL, контейнер или переменные окружения с секретами.
+При изменении схемы обновляйте также тестовый Liquibase changelog
+`src/test/resources/db/changelog-h2.sql`.
