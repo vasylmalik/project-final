@@ -332,3 +332,18 @@ values ('todo', 'ToDo', 3, 'in_progress,canceled|'),
 
 drop index UK_USER_BELONG;
 create index UK_USER_BELONG on USER_BELONG (OBJECT_ID, OBJECT_TYPE, USER_ID, USER_TYPE_CODE);
+
+--changeset liakurh:add_task_status_activities
+insert into USERS (ID, EMAIL, PASSWORD, FIRST_NAME, LAST_NAME, DISPLAY_NAME)
+values (1, 'temp@gmail.com', 'password', 'First', 'Last', 'Display');
+
+insert into PROJECT (ID, CODE, TITLE, DESCRIPTION, TYPE_CODE)
+values (1, 'PR1', 'Project', 'Desc', 'task');
+
+insert into TASK (ID, TITLE, TYPE_CODE, STATUS_CODE, PROJECT_ID)
+values (1, 'Task', 'task', 'in_progress', 1);
+
+insert into ACTIVITY (ID, AUTHOR_ID, TASK_ID, UPDATED, STATUS_CODE)
+values (100, 1, 1, '2026-12-01 10:00:00', 'in_progress'),
+       (101, 1, 1, '2026-12-01 14:30:00', 'ready_for_review'),
+       (102, 1, 1, '2026-12-02 11:00:00', 'done');

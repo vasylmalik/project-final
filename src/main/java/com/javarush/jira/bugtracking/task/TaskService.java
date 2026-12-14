@@ -20,9 +20,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static com.javarush.jira.bugtracking.ObjectType.TASK;
@@ -156,5 +158,34 @@ public class TaskService {
         if (!userType.equals(possibleUserType)) {
             throw new DataConflictException(String.format(assign ? CANNOT_ASSIGN : CANNOT_UN_ASSIGN, userType, task.getStatusCode()));
         }
+    }
+
+    public Duration getTimeInWork(Task task) {
+        Assert.notNull(task, "task must not be null");
+        return getDurationBetweenStatuses(task.id(), "in_progress", "ready_for_review");
+    }
+
+    public Duration getTimeInTesting(Task task) {
+        Assert.notNull(task, "task must not be null");
+        return getDurationBetweenStatuses(task.id(), "ready_for_review", "done");
+    }
+
+    private Duration getDurationBetweenStatuses(long taskId, String startStatus, String endStatus) {
+        List<Activity> activities = activityHandler.getRepository().findAllByTaskIdOrderByUpdatedDesc(taskId);
+
+        LocalDateTime startTime = findStatusTime(activities, startStatus);
+        LocalDateTime endTime = findStatusTime(activities, endStatus);
+
+        return Duration.between(startTime, endTime);
+    }
+
+    private LocalDateTime findStatusTime(List<Activity> activities, String statusCode) {
+        return activities.stream()
+                .filter(activity -> statusCode.equals(activity.getStatusCode()))
+                .map(Activity::getUpdated)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException(
+                        String.format("Activity with status '%s' not found", statusCode)));
     }
 }
