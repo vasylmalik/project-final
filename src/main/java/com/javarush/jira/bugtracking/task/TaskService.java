@@ -10,6 +10,7 @@ import com.javarush.jira.bugtracking.task.mapper.TaskFullMapper;
 import com.javarush.jira.bugtracking.task.to.TaskToExt;
 import com.javarush.jira.bugtracking.task.to.TaskToFull;
 import com.javarush.jira.common.error.DataConflictException;
+import com.javarush.jira.common.error.IllegalRequestDataException;
 import com.javarush.jira.common.error.NotFoundException;
 import com.javarush.jira.common.util.Util;
 import com.javarush.jira.login.AuthUser;
@@ -139,5 +140,23 @@ public class TaskService {
         if (!userType.equals(possibleUserType)) {
             throw new DataConflictException(String.format(assign ? CANNOT_ASSIGN : CANNOT_UN_ASSIGN, userType, task.getStatusCode()));
         }
+    }
+
+    // TODO #7: Validate and add a tag to an existing task.
+    @Transactional
+    public void addTag(long taskId, String tag) {
+        if (tag == null || tag.isBlank()) {
+            throw new IllegalRequestDataException("Tag must not be blank");
+        }
+
+        tag = tag.strip();
+
+        if (tag.length() < 2 || tag.length() > 32) {
+            throw new IllegalRequestDataException(
+                    "Tag length must be between 2 and 32 characters");
+        }
+
+        Task task = handler.getRepository().getExisted(taskId);
+        task.getTags().add(tag);
     }
 }

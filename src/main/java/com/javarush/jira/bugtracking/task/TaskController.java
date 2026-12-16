@@ -156,4 +156,12 @@ public class TaskController {
             this(taskTo, new LinkedList<>());
         }
     }
+
+    // TODO #7: Provide a REST endpoint for adding task tags.
+    @PostMapping("/{id}/tags")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void addTag(@PathVariable long id, @RequestParam String tag) {
+        log.info("add tag {} to task {}", tag, id);
+        taskService.addTag(id, tag);
+    }
 }

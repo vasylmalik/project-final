@@ -7,7 +7,9 @@ import com.javarush.jira.bugtracking.task.to.TaskToExt;
 import com.javarush.jira.bugtracking.task.to.TaskToFull;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -24,6 +26,8 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class TaskControllerTest extends AbstractControllerTest {
     private static final String TASKS_REST_URL_SLASH = REST_URL + "/";
@@ -45,6 +49,8 @@ class TaskControllerTest extends AbstractControllerTest {
     private ActivityRepository activityRepository;
     @Autowired
     private UserBelongRepository userBelongRepository;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     @WithUserDetails(value = USER_MAIL)
@@ -589,5 +595,81 @@ class TaskControllerTest extends AbstractControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail", is(String
                         .format("Not found assignment with userType=%s for task {%d} for user {%d}", TASK_DEVELOPER, TASK1_ID, ADMIN_ID))));
+    }
+
+    // TODO #7: Verify successful tag addition.
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void addTag() throws Exception {
+        String tag = "backend-test";
+
+        assertEquals(0, countTags(TASK1_ID, tag));
+
+        perform(MockMvcRequestBuilders.post(
+                        TASKS_REST_URL_SLASH + TASK1_ID + "/tags")
+                .param("tag", tag))
+                .andExpect(status().isNoContent());
+
+        assertEquals(1, countTags(TASK1_ID, tag));
+    }
+
+    // TODO #7: Verify duplicate tags are not stored.
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void addDuplicateTag() throws Exception {
+        String tag = "duplicate-test";
+
+        for (int i = 0; i < 2; i++) {
+            perform(MockMvcRequestBuilders.post(
+                            TASKS_REST_URL_SLASH + TASK1_ID + "/tags")
+                    .param("tag", tag))
+                    .andExpect(status().isNoContent());
+        }
+
+        assertEquals(1, countTags(TASK1_ID, tag));
+    }
+
+    // TODO #7: Verify invalid tag values are rejected.
+    @ParameterizedTest
+    @ValueSource(strings = {
+            " ",
+            "a",
+            "123456789012345678901234567890123"
+    })
+    @WithUserDetails(value = USER_MAIL)
+    void addInvalidTag(String tag) throws Exception {
+        perform(MockMvcRequestBuilders.post(
+                        TASKS_REST_URL_SLASH + TASK1_ID + "/tags")
+                .param("tag", tag))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    // TODO #7: Verify nonexistent task handling.
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void addTagToNonexistentTask() throws Exception {
+        perform(MockMvcRequestBuilders.post(
+                        TASKS_REST_URL_SLASH + NOT_FOUND + "/tags")
+                .param("tag", "backend"))
+                .andExpect(status().isNotFound());
+    }
+
+    // TODO #7: Verify authentication is required.
+    @Test
+    void addTagUnauthorized() throws Exception {
+        perform(MockMvcRequestBuilders.post(
+                        TASKS_REST_URL_SLASH + TASK1_ID + "/tags")
+                .param("tag", "backend"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // TODO #7: Verify tag persistence directly in the database.
+    private int countTags(long taskId, String tag) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM task_tag WHERE task_id = ? AND tag = ?",
+                Integer.class,
+                taskId,
+                tag
+        );
     }
 }
