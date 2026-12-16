@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: jirarush-db
+    restart: unless-stopped
+    env_file: ./.env
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_LOCAL_PORT}:${POSTGRES_DOCKER_PORT}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    image: jirarush-app
+    build: .
+    container_name: jirarush-app
+    env_file: ./.env
+    volumes:
+      - ./resources:/application/resources:ro
+    expose:
+      - "${SPRING_DOCKER_PORT}"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_APPLICATION_JSON: '{
+        "app.host-url" : "${APP_HOST_URL}",
+        "spring.datasource.url" : "jdbc:postgresql://db:${POSTGRES_DOCKER_PORT}/${POSTGRES_DB}",
+        "spring.datasource.username" : "${POSTGRES_USER}",
+        "spring.datasource.password" : "${POSTGRES_PASSWORD}"
+      }'
+
+  nginx:
+    image: nginx:alpine
+    container_name: jirarush-nginx
+    restart: unless-stopped
+    env_file: ./.env
+    ports:
+      - "${NGINX_LOCAL_PORT}:${NGINX_DOCKER_PORT}"
+    volumes:
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./resources:/opt/jirarush/resources:ro
+    depends_on:
+      - app
+
+volumes:
+  postgres_data:

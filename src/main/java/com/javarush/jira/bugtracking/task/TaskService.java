@@ -10,6 +10,7 @@ import com.javarush.jira.bugtracking.task.mapper.TaskFullMapper;
 import com.javarush.jira.bugtracking.task.to.TaskToExt;
 import com.javarush.jira.bugtracking.task.to.TaskToFull;
 import com.javarush.jira.common.error.DataConflictException;
+import com.javarush.jira.common.error.IllegalRequestDataException;
 import com.javarush.jira.common.error.NotFoundException;
 import com.javarush.jira.common.util.Util;
 import com.javarush.jira.login.AuthUser;
@@ -19,8 +20,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 import static com.javarush.jira.bugtracking.ObjectType.TASK;
 import static com.javarush.jira.bugtracking.task.TaskUtil.fillExtraFields;
@@ -132,6 +137,20 @@ public class TaskService {
         assignment.setEndpoint(LocalDateTime.now());
     }
 
+    @Transactional
+    public void addTags(long taskId, Set<String> tags) {
+        Assert.notEmpty(tags, "tags must not be empty");
+        for (String tag : tags) {
+            if (tag == null || tag.isBlank() || tag.length() < 2 || tag.length() > 32) {
+                throw new IllegalRequestDataException("Tag length must be between 2 and 32 characters");
+            }
+        }
+        Task task = handler.getRepository().getExisted(taskId);
+        Set<String> taskTags = new HashSet<>(task.getTags());
+        taskTags.addAll(tags);
+        task.setTags(taskTags);
+    }
+
     private void checkAssignmentActionPossible(long id, String userType, boolean assign) {
         Assert.notNull(userType, "userType must not be null");
         Task task = handler.getRepository().getExisted(id);
@@ -139,5 +158,34 @@ public class TaskService {
         if (!userType.equals(possibleUserType)) {
             throw new DataConflictException(String.format(assign ? CANNOT_ASSIGN : CANNOT_UN_ASSIGN, userType, task.getStatusCode()));
         }
+    }
+
+    public Duration getTimeInWork(Task task) {
+        Assert.notNull(task, "task must not be null");
+        return getDurationBetweenStatuses(task.id(), "in_progress", "ready_for_review");
+    }
+
+    public Duration getTimeInTesting(Task task) {
+        Assert.notNull(task, "task must not be null");
+        return getDurationBetweenStatuses(task.id(), "ready_for_review", "done");
+    }
+
+    private Duration getDurationBetweenStatuses(long taskId, String startStatus, String endStatus) {
+        List<Activity> activities = activityHandler.getRepository().findAllByTaskIdOrderByUpdatedDesc(taskId);
+
+        LocalDateTime startTime = findStatusTime(activities, startStatus);
+        LocalDateTime endTime = findStatusTime(activities, endStatus);
+
+        return Duration.between(startTime, endTime);
+    }
+
+    private LocalDateTime findStatusTime(List<Activity> activities, String statusCode) {
+        return activities.stream()
+                .filter(activity -> statusCode.equals(activity.getStatusCode()))
+                .map(Activity::getUpdated)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException(
+                        String.format("Activity with status '%s' not found", statusCode)));
     }
 }
