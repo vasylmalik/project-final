@@ -6,3 +6,4 @@ logs
 attachments
 *.patch
 TASK.md
+.env

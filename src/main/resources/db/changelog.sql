@@ -250,8 +250,12 @@ values ('assigned', 'Assigned', 6, '1'),
 --validCheckSum: ANY
 
 alter table SPRINT rename COLUMN TITLE to CODE;
-alter table SPRINT
-alter column CODE varchar(32) not null;
+--changeset gkislin:change_backtracking_tables_postgres dbms:postgresql
+alter table SPRINT alter column CODE type varchar(32);
+alter table SPRINT alter column CODE set not null;
+
+--changeset gkislin:change_backtracking_tables_h2 dbms:h2
+alter table SPRINT alter column CODE varchar(32) not null;
 create unique index UK_SPRINT_PROJECT_CODE on SPRINT (PROJECT_ID, CODE);
 ALTER TABLE TASK
     DROP COLUMN DESCRIPTION;
@@ -334,16 +338,14 @@ drop index UK_USER_BELONG;
 create index UK_USER_BELONG on USER_BELONG (OBJECT_ID, OBJECT_TYPE, USER_ID, USER_TYPE_CODE);
 
 --changeset liakurh:add_task_status_activities
-insert into USERS (ID, EMAIL, PASSWORD, FIRST_NAME, LAST_NAME, DISPLAY_NAME)
-values (1, 'temp@gmail.com', 'password', 'First', 'Last', 'Display');
-
-insert into PROJECT (ID, CODE, TITLE, DESCRIPTION, TYPE_CODE)
-values (1, 'PR1', 'Project', 'Desc', 'task');
-
-insert into TASK (ID, TITLE, TYPE_CODE, STATUS_CODE, PROJECT_ID)
-values (1, 'Task', 'task', 'in_progress', 1);
+insert into ACTIVITY (ID, AUTHOR_ID, TASK_ID, UPDATED, STATUS_CODE)
+select 100, 1, 1, '2026-12-01 10:00:00', 'in_progress'
+    where exists (select 1 from TASK where ID = 1);
 
 insert into ACTIVITY (ID, AUTHOR_ID, TASK_ID, UPDATED, STATUS_CODE)
-values (100, 1, 1, '2026-12-01 10:00:00', 'in_progress'),
-       (101, 1, 1, '2026-12-01 14:30:00', 'ready_for_review'),
-       (102, 1, 1, '2026-12-02 11:00:00', 'done');
+select 101, 1, 1, '2026-12-01 14:30:00', 'ready_for_review'
+    where exists (select 1 from TASK where ID = 1);
+
+insert into ACTIVITY (ID, AUTHOR_ID, TASK_ID, UPDATED, STATUS_CODE)
+select 102, 1, 1, '2026-12-02 11:00:00', 'done'
+    where exists (select 1 from TASK where ID = 1);
