@@ -1,0 +1,30 @@
+# JiraRush final audit
+
+## Requirements
+
+| # | Status | Evidence |
+| --- | --- | --- |
+| 1 | Complete | README covers Java 17, configuration, local startup, API docs and testing. |
+| 2 | Complete | VK and Yandex OAuth wiring and login links are gone. Tests verify their absence. The database migration removes legacy VK profile contacts. |
+| 3 | Complete in current config | Spring imports environment-backed `secrets.properties`. Historical credential-like literals need triage. |
+| 4 | Complete | `DataSourceConfig` selects H2 under `test` and PostgreSQL otherwise. Tests use an H2-specific Liquibase changelog. |
+| 5 | Complete | `ProfileRestControllerTest` exercises GET and PUT, including creation, validation and unauthenticated requests. |
+| 6 | Complete | `FileUtil.upload` uses `Path`, `Files.createDirectories`, `Files.copy` and try-with-resources. Uploads use generated disk names and reject path components. |
+| 7 | Complete for adding tags | `POST /api/tasks/{id}/tags` delegates to the transactional service. Tests cover validation, duplicate handling, missing tasks, authentication and persistence. The API exposes addition only. |
+| 8 | Complete | Two service methods accept a Task and calculate the required milestone differences. The opt-in PostgreSQL sample ends with exactly three activities. |
+| 9 | Implemented | Multi-stage Dockerfile builds and verifies on Java 17 and packages a Java 17 runtime image. A rebuild was blocked by registry access. |
+| 10 | Implemented | Compose starts PostgreSQL, JiraRush and Nginx, with named volumes for database data and attachments. The isolated stack passed authenticated browser checks. |
+| 11 | Complete | English and Ukrainian bundles cover the home page and both email templates. Localization tests cover both languages. |
+| 12 | Complete | The API requires Bearer JWTs. Protected forms, jQuery, Fetch and attachment transfers send authorization headers. Top-level navigation uses a separate HttpOnly JWT. |
+
+## Implementation and verification
+
+- **Durations.** `TaskService.getDevelopmentDuration(Task)` measures `ready_for_review − in_progress`. `TaskService.getTestingDuration(Task)` measures `done − ready_for_review`, including intermediate statuses. Timestamp and ID determine ordering. The methods sum completed pairs, retain the first start when repeated, and ignore unpaired milestones and records without timestamps or statuses. A follow-up changeset corrects the original opt-in fixture's middle status to `ready_for_review`, preserving the original changeset and its checksum. The three sample rows belong to a dedicated sample task. The expected results remain 7200 and 1800 seconds.
+- **Authentication.** The HttpOnly navigation JWT lasts 15 minutes. The signed bearer JWT has a separate purpose and a five-minute lifetime. The frontend keeps the bearer in the page and sends it only to same-origin API and UI routes. Reloading an authenticated page obtains a fresh bearer. A page rendered from a bearer-authenticated submission retains that bearer's expiry. Stateless security chains ignore session authentication. OAuth request correlation, password-reset challenges and redirect flash messages can still use a transient session. Logout removes the navigation cookie. Previously copied bearer tokens can be used until expiry.
+- **Forms and dashboard.** Thymeleaf generates CSRF inputs for login, registration, password reset and protected forms. Protected form submissions also send the CSRF header. Browser checks caught a second jQuery load that discarded the authentication prefilter and an API entry point that could return an empty 200 on authentication failure. Both are fixed.
+- **Attachments.** Active object or project members and admins can read and upload. Deletion requires current access plus uploader ownership, or admin access. The global list requires admin access. Server-rendered lists follow the same visibility policy. Upload rejects path components and control characters, uses a generated disk name and preserves the display name for downloads. Dynamic rows render filenames as text. Regression tests cover validation, expired membership, project membership and deletion by a different member.
+- **Compose and Chrome.** Verification used PostgreSQL 16, Nginx, a cached Java runtime image, the locally verified JAR and an isolated Compose project with disposable credentials and volumes. Before the exact Task 8 correction, the optional changeset produced three records and browser verification returned the expected durations for the earlier implementation. Login and protected navigation worked. A profile preference persisted. The dashboard loaded an active sprint and task through jQuery. Reference create, update and delete returned 201, 204 and 204. Attachment upload, authenticated download and deletion passed. Cookie-only API and download requests returned 401. The profile API returned 401 after logout.
+- **Java 17.** Maven `clean verify` passed all 188 tests using cached dependencies. Failures, errors and skipped tests were all zero. The 182-test baseline gained six tests covering duration semantics and the REST endpoint, JWT purpose separation, attachment permissions and upload paths, and password reset through subsequent login. The existing web JWT test also checks jQuery load order. The reset test uses a mock mail service. The deployed app returned authorization redirects for GitHub, Google and GitLab, and served the public reset form.
+- **Operational limitations.** Fresh container builds require registry access. The earlier Docker Hub timeout was avoided for runtime verification by mounting the current JAR. Live OAuth provider callbacks and SMTP delivery require external services and credentials. Historical Git revisions contain literal credential candidates in application and sample configuration. Rotate any that were real, even if removed from the current tree. No env files are tracked. Secret values are omitted.
+
+- **Task 8 follow-up.** Java 17 passed all 59 targeted service and controller tests. The corrective PostgreSQL changeset was reviewed for fixture scope and was not applied during this follow-up.
