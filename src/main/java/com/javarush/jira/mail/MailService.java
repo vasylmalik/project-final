@@ -29,7 +29,6 @@ import java.util.concurrent.*;
 @Service
 @RequiredArgsConstructor
 public class MailService {
-    private static final Locale LOCALE_RU = Locale.forLanguageTag("ru");
     private static final String OK = "OK";
 
     private final MailCaseRepository mailCaseRepository;
@@ -78,8 +77,15 @@ public class MailService {
         return result;
     }
 
-    private String getContent(String template, Map<String, Object> params) {
-        Context context = new Context(LOCALE_RU, params);
+    // TODO #11: Render email using the selected language
+    String getContent(String template, Map<String, Object> params) {
+        Locale locale = Locale.ENGLISH;
+
+        if (params.get("locale") instanceof Locale selectedLocale) {
+            locale = selectedLocale;
+        }
+
+        Context context = new Context(locale, params);
         return templateEngine.process(template, context);
     }
 

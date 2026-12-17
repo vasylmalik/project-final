@@ -7,7 +7,8 @@ COPY pom.xml lombok.config ./
 COPY src ./src
 COPY resources ./resources
 
-RUN mvn -B clean verify
+# Cache Maven dependencies between builds
+RUN --mount=type=cache,target=/root/.m2 mvn -B clean verify
 
 # TODO #9: Run JiraRush
 FROM eclipse-temurin:17-jre
