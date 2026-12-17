@@ -7,7 +7,9 @@ import com.javarush.jira.bugtracking.task.to.TaskToExt;
 import com.javarush.jira.bugtracking.task.to.TaskToFull;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -24,6 +26,8 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class TaskControllerTest extends AbstractControllerTest {
     private static final String TASKS_REST_URL_SLASH = REST_URL + "/";
@@ -45,6 +49,27 @@ class TaskControllerTest extends AbstractControllerTest {
     private ActivityRepository activityRepository;
     @Autowired
     private UserBelongRepository userBelongRepository;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Test
+    @WithUserDetails(USER_MAIL)
+    void durationsUseOnlyTimestampedStatusChangesForTheRequestedTask() throws Exception {
+        jdbcTemplate.update("delete from activity where task_id=1");
+        jdbcTemplate.update("""
+                insert into activity(author_id,task_id,updated,status_code) values
+                (1,1,'2025-01-01 12:00:00','done'),
+                (1,1,'2025-01-01 09:00:00','in_progress'),
+                (1,1,'2025-01-01 09:01:00',null),
+                (1,1,'2025-01-01 11:00:00','ready_for_review'),
+                (1,1,'2025-01-01 11:30:00','test'),
+                (1,1,null,'done')
+                """);
+        perform(MockMvcRequestBuilders.get("/api/tasks/1/durations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.developmentSeconds").value(7200))
+                .andExpect(jsonPath("$.testingSeconds").value(3600));
+    }
 
     @Test
     @WithUserDetails(value = USER_MAIL)
@@ -589,5 +614,75 @@ class TaskControllerTest extends AbstractControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail", is(String
                         .format("Not found assignment with userType=%s for task {%d} for user {%d}", TASK_DEVELOPER, TASK1_ID, ADMIN_ID))));
+    }
+
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void addTag() throws Exception {
+        String tag = "backend-test";
+
+        assertEquals(0, countTags(TASK1_ID, tag));
+
+        perform(MockMvcRequestBuilders.post(
+                        TASKS_REST_URL_SLASH + TASK1_ID + "/tags")
+                .param("tag", tag))
+                .andExpect(status().isNoContent());
+
+        assertEquals(1, countTags(TASK1_ID, tag));
+    }
+
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void addDuplicateTag() throws Exception {
+        String tag = "duplicate-test";
+
+        for (int i = 0; i < 2; i++) {
+            perform(MockMvcRequestBuilders.post(
+                            TASKS_REST_URL_SLASH + TASK1_ID + "/tags")
+                    .param("tag", tag))
+                    .andExpect(status().isNoContent());
+        }
+
+        assertEquals(1, countTags(TASK1_ID, tag));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            " ",
+            "a",
+            "123456789012345678901234567890123"
+    })
+    @WithUserDetails(value = USER_MAIL)
+    void addInvalidTag(String tag) throws Exception {
+        perform(MockMvcRequestBuilders.post(
+                        TASKS_REST_URL_SLASH + TASK1_ID + "/tags")
+                .param("tag", tag))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void addTagToNonexistentTask() throws Exception {
+        perform(MockMvcRequestBuilders.post(
+                        TASKS_REST_URL_SLASH + NOT_FOUND + "/tags")
+                .param("tag", "backend"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void addTagUnauthorized() throws Exception {
+        perform(MockMvcRequestBuilders.post(
+                        TASKS_REST_URL_SLASH + TASK1_ID + "/tags")
+                .param("tag", "backend"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private int countTags(long taskId, String tag) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM task_tag WHERE task_id = ? AND tag = ?",
+                Integer.class,
+                taskId,
+                tag
+        );
     }
 }

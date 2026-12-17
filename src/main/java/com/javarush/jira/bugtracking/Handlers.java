@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
-public class Handlers {
+public class    Handlers {
     @Component
     public static class ProjectHandler extends UserBelongHandler<Project, ProjectTo, ProjectRepository, ProjectMapper> {
         public ProjectHandler(ProjectRepository repository, ProjectMapper mapper) {

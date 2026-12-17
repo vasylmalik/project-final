@@ -10,6 +10,7 @@ import com.javarush.jira.bugtracking.task.mapper.TaskFullMapper;
 import com.javarush.jira.bugtracking.task.to.TaskToExt;
 import com.javarush.jira.bugtracking.task.to.TaskToFull;
 import com.javarush.jira.common.error.DataConflictException;
+import com.javarush.jira.common.error.IllegalRequestDataException;
 import com.javarush.jira.common.error.NotFoundException;
 import com.javarush.jira.common.util.Util;
 import com.javarush.jira.login.AuthUser;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -39,6 +41,33 @@ public class TaskService {
     private final SprintRepository sprintRepository;
     private final TaskExtMapper extMapper;
     private final UserBelongRepository userBelongRepository;
+
+    @Transactional(readOnly = true)
+    public Duration getDevelopmentDuration(Task task) {
+        return durationBetween(task, "in_progress", "ready_for_review");
+    }
+
+    @Transactional(readOnly = true)
+    public Duration getTestingDuration(Task task) {
+        return durationBetween(task, "ready_for_review", "done");
+    }
+
+    private Duration durationBetween(Task task, String startStatus, String endStatus) {
+        var history = activityHandler.getRepository()
+                .findByTaskIdAndStatusCodeIsNotNullAndUpdatedIsNotNullOrderByUpdatedAscIdAsc(task.id());
+        Duration total = Duration.ZERO;
+        LocalDateTime start = null;
+        for (Activity activity : history) {
+            String status = activity.getStatusCode();
+            if (startStatus.equals(status) && start == null) {
+                start = activity.getUpdated();
+            } else if (endStatus.equals(status) && start != null) {
+                total = total.plus(Duration.between(start, activity.getUpdated()));
+                start = null;
+            }
+        }
+        return total;
+    }
 
     @Transactional
     public void changeStatus(long taskId, String statusCode) {
@@ -139,5 +168,22 @@ public class TaskService {
         if (!userType.equals(possibleUserType)) {
             throw new DataConflictException(String.format(assign ? CANNOT_ASSIGN : CANNOT_UN_ASSIGN, userType, task.getStatusCode()));
         }
+    }
+
+    @Transactional
+    public void addTag(long taskId, String tag) {
+        if (tag == null || tag.isBlank()) {
+            throw new IllegalRequestDataException("Tag must not be blank");
+        }
+
+        tag = tag.strip();
+
+        if (tag.length() < 2 || tag.length() > 32) {
+            throw new IllegalRequestDataException(
+                    "Tag length must be between 2 and 32 characters");
+        }
+
+        Task task = handler.getRepository().getExisted(taskId);
+        task.getTags().add(tag);
     }
 }

@@ -1,13 +1,23 @@
 <!DOCTYPE html>
-<html lang="ru" xmlns:th="http://www.thymeleaf.org">
-<!--/*@thymesVar id="authUser" type="com.javarush.jira.login.AuthUser"*/-->
+<html lang="en" th:lang="${#locale.language}"
+      xmlns:th="http://www.thymeleaf.org">
 
-<th:block th:replace="~{layout/main::page(title='JiraRush: mini bugtracking system',appMain=~{::appMain})}">
+
+<th:block th:replace="~{layout/main::page(title=#{home.title},appMain=~{::appMain})}">
     <appMain>
-        <h1>JiraRush Home page</h1>
+        <h1 th:text="#{home.heading}"></h1>
+
+        <div class="mb-3">
+            <a th:href="@{/(lang='en')}" class="btn btn-outline-primary">English</a>
+            <a th:href="@{/(lang='uk')}" class="btn btn-outline-primary">Українська</a>
+        </div>
+
         <div th:if="${authUser} != null">
-            <form action="/ui/logout" method="post">
-                <button class="btn btn-primary btn-lg mt-3" type="submit">Logout</button>
+            <form data-jwt-form th:action="@{/ui/logout}" method="post">
+                <button class="btn btn-primary btn-lg mt-3"
+                        type="submit"
+                        th:text="#{home.logout}">
+                </button>
             </form>
         </div>
     </appMain>

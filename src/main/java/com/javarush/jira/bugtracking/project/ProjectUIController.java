@@ -1,6 +1,7 @@
 package com.javarush.jira.bugtracking.project;
 
 import com.javarush.jira.bugtracking.Handlers;
+import com.javarush.jira.bugtracking.attachment.AttachmentAccess;
 import com.javarush.jira.bugtracking.ObjectType;
 import com.javarush.jira.bugtracking.project.to.ProjectTo;
 import com.javarush.jira.common.BaseHandler;
@@ -24,13 +25,13 @@ public class ProjectUIController {
     private final ProjectMapperFull mapperFull;
 
     private final Handlers.ProjectHandler handler;
-    private final Handlers.AttachmentHandler attachmentHandler;
+    private final AttachmentAccess attachmentAccess;
 
     @GetMapping("/projects/{id}")
     public String get(@PathVariable long id, @RequestParam(required = false) boolean fragment, Model model) {
         model.addAttribute("project", mapperFull.toTo(Util.checkExist(id, handler.getRepository().findFullById(id))));
         model.addAttribute("fragment", fragment);
-        model.addAttribute("attachs", attachmentHandler.getRepository().getAllForObject(id, ObjectType.PROJECT));
+        model.addAttribute("attachs", attachmentAccess.visible(id, ObjectType.PROJECT));
         model.addAttribute("belongs", handler.getAllBelongs(id));
         return "project";
     }
@@ -40,7 +41,7 @@ public class ProjectUIController {
         log.info("edit {}", id);
         model.addAttribute("project", handler.getTo(id));
         model.addAttribute("types", getRefs(PROJECT));
-        model.addAttribute("attachs", attachmentHandler.getRepository().getAllForObject(id, ObjectType.PROJECT));
+        model.addAttribute("attachs", attachmentAccess.visible(id, ObjectType.PROJECT));
         return "project-edit";
     }
 
@@ -59,7 +60,7 @@ public class ProjectUIController {
         if (result.hasErrors()) {
             model.addAttribute("types", getRefs(PROJECT));
             if (!projectTo.isNew()) {
-                model.addAttribute("attachs", attachmentHandler.getRepository().getAllForObject(projectTo.id(), ObjectType.PROJECT));
+                model.addAttribute("attachs", attachmentAccess.visible(projectTo.id(), ObjectType.PROJECT));
             }
             return "project-edit";
         }

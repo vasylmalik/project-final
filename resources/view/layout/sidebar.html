@@ -27,7 +27,7 @@
                 <i class="fa-solid fa-address-card"></i>
                 Profile
             </a>
-            <form action="/ui/logout" class="d-lg-none" method="post">
+            <form data-jwt-form th:action="@{/ui/logout}" class="d-lg-none" method="post">
                 <button class="btn btn-yellow btn-orange d-md-none mx-2" type="submit"><i
                         class="fa-solid fa-sign-out"></i></button>
                 <button class="btn btn-yellow btn-orange d-none d-md-block me-4 mx-2" type="submit"><i

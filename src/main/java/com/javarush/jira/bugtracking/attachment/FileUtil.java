@@ -7,10 +7,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
+import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,14 +23,16 @@ public class FileUtil {
             throw new IllegalRequestDataException("Select a file to upload.");
         }
 
-        File dir = new File(directoryPath);
-        if (dir.exists() || dir.mkdirs()) {
-            File file = new File(directoryPath + fileName);
-            try (OutputStream outStream = new FileOutputStream(file)) {
-                outStream.write(multipartFile.getBytes());
-            } catch (IOException ex) {
-                throw new IllegalRequestDataException("Failed to upload file" + multipartFile.getOriginalFilename());
-            }
+        if (fileName == null || fileName.isBlank() || fileName.contains("/") || fileName.contains("\\")
+                || fileName.equals(".") || fileName.equals("..") || fileName.chars().anyMatch(Character::isISOControl)) {
+            throw new IllegalRequestDataException("Invalid filename");
+        }
+        Path directory = Path.of(directoryPath);
+        try (InputStream input = multipartFile.getInputStream()) {
+            Files.createDirectories(directory);
+            Files.copy(input, directory.resolve(fileName));
+        } catch (IOException ex) {
+            throw new IllegalRequestDataException("Failed to store attachment");
         }
     }
 
@@ -40,7 +40,7 @@ public class FileUtil {
         Path path = Paths.get(fileLink);
         try {
             Resource resource = new UrlResource(path.toUri());
-            if (resource.exists() || resource.isReadable()) {
+            if (resource.exists() && resource.isReadable()) {
                 return resource;
             } else {
                 throw new IllegalRequestDataException("Failed to download file " + resource.getFilename());

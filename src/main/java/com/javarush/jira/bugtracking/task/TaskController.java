@@ -40,6 +40,12 @@ public class TaskController {
     private final Handlers.ActivityHandler activityHandler;
     private final UserBelongRepository userBelongRepository;
 
+    @GetMapping("/{id}/durations")
+    public TaskDurations durations(@PathVariable long id) {
+        Task task = handler.getRepository().getExisted(id);
+        return new TaskDurations(taskService.getDevelopmentDuration(task).toSeconds(),
+                taskService.getTestingDuration(task).toSeconds());
+    }
 
     @GetMapping("/{id}")
     public TaskToFull get(@PathVariable long id) {
@@ -155,5 +161,12 @@ public class TaskController {
         public TaskTreeNode(TaskTo taskTo) {
             this(taskTo, new LinkedList<>());
         }
+    }
+
+    @PostMapping("/{id}/tags")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void addTag(@PathVariable long id, @RequestParam String tag) {
+        log.info("add tag {} to task {}", tag, id);
+        taskService.addTag(id, tag);
     }
 }

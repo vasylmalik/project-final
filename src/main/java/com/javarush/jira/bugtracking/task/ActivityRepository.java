@@ -8,6 +8,8 @@ import java.util.List;
 
 @Transactional(readOnly = true)
 public interface ActivityRepository extends BaseRepository<Activity> {
+    List<Activity> findByTaskIdAndStatusCodeIsNotNullAndUpdatedIsNotNullOrderByUpdatedAscIdAsc(long taskId);
+
     @Query("SELECT a FROM Activity a JOIN FETCH a.author WHERE a.taskId =:taskId ORDER BY a.updated DESC")
     List<Activity> findAllByTaskIdOrderByUpdatedDesc(long taskId);
 

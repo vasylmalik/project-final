@@ -2,22 +2,58 @@ package com.javarush.jira.login.internal.web;
 
 import com.javarush.jira.AbstractControllerTest;
 import com.javarush.jira.login.UserTo;
+import com.javarush.jira.login.internal.sociallogin.handler.OAuth2UserDataHandler;
 import com.javarush.jira.login.internal.verification.ConfirmData;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
+import java.util.Map;
 import java.util.Objects;
 
 import static com.javarush.jira.login.internal.web.RegisterController.REGISTER_URL;
 import static com.javarush.jira.login.internal.web.UserTestData.TO_MATCHER;
 import static com.javarush.jira.login.internal.web.UserTestData.USER_MAIL;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class RegisterControllerTest extends AbstractControllerTest {
+    @Autowired
+    private ClientRegistrationRepository clientRegistrations;
+
+    @Autowired
+    private Map<String, OAuth2UserDataHandler> oauthHandlers;
+
+    @Test
+    void onlySupportedOAuthProvidersHaveRegistrationsAndHandlers() {
+        assertThat(clientRegistrations.findByRegistrationId("vk")).isNull();
+        assertThat(clientRegistrations.findByRegistrationId("yandex")).isNull();
+        assertThat(clientRegistrations.findByRegistrationId("google")).isNotNull();
+        assertThat(clientRegistrations.findByRegistrationId("github")).isNotNull();
+        assertThat(clientRegistrations.findByRegistrationId("gitlab")).isNotNull();
+        assertThat(oauthHandlers).containsOnlyKeys("google", "github", "gitlab");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/view/login", REGISTER_URL})
+    void showsOnlySupportedOAuthLinks(String page) throws Exception {
+        perform(MockMvcRequestBuilders.get(page))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/oauth2/authorization/google\"")))
+                .andExpect(content().string(containsString("href=\"/oauth2/authorization/github\"")))
+                .andExpect(content().string(containsString("href=\"/oauth2/authorization/gitlab\"")))
+                .andExpect(content().string(not(containsString("/oauth2/authorization/vk"))))
+                .andExpect(content().string(not(containsString("/oauth2/authorization/yandex"))));
+    }
 
     @Test
     void showRegisterPage() throws Exception {

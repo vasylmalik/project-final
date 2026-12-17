@@ -1,6 +1,7 @@
 package com.javarush.jira.bugtracking.sprint;
 
 import com.javarush.jira.bugtracking.Handlers;
+import com.javarush.jira.bugtracking.attachment.AttachmentAccess;
 import com.javarush.jira.bugtracking.project.ProjectRepository;
 import com.javarush.jira.bugtracking.sprint.to.SprintTo;
 import com.javarush.jira.common.BaseHandler;
@@ -25,7 +26,7 @@ public class SprintUIController {
     private final SprintMapperFull mapperFull;
 
     private final Handlers.SprintHandler handler;
-    private final Handlers.AttachmentHandler attachmentHandler;
+    private final AttachmentAccess attachmentAccess;
 
     private final ProjectRepository projectRepository;
 
@@ -34,7 +35,7 @@ public class SprintUIController {
         log.info("get {}", id);
         model.addAttribute("sprint", mapperFull.toTo(Util.checkExist(id, handler.getRepository().findFullById(id))));
         model.addAttribute("fragment", fragment);
-        model.addAttribute("attachs", attachmentHandler.getRepository().getAllForObject(id, SPRINT));
+        model.addAttribute("attachs", attachmentAccess.visible(id, SPRINT));
         model.addAttribute("belongs", handler.getAllBelongs(id));
         return "sprint";
     }
@@ -44,7 +45,7 @@ public class SprintUIController {
         log.info("edit {}", id);
         model.addAttribute("sprint", handler.getTo(id));
         model.addAttribute("statuses", getRefs(SPRINT_STATUS));
-        model.addAttribute("attachs", attachmentHandler.getRepository().getAllForObject(id, SPRINT));
+        model.addAttribute("attachs", attachmentAccess.visible(id, SPRINT));
         return "sprint-edit";
     }
 
@@ -63,7 +64,7 @@ public class SprintUIController {
         if (result.hasErrors()) {
             model.addAttribute("statuses", getRefs(SPRINT_STATUS));
             if (!sprintTo.isNew()) {
-                model.addAttribute("attachs", attachmentHandler.getRepository().getAllForObject(sprintTo.id(), SPRINT));
+                model.addAttribute("attachs", attachmentAccess.visible(sprintTo.id(), SPRINT));
             }
             return "sprint-edit";
         }

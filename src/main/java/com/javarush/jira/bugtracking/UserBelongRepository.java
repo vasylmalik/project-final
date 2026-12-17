@@ -9,6 +9,8 @@ import java.util.Optional;
 
 @Transactional(readOnly = true)
 public interface UserBelongRepository extends BaseRepository<UserBelong> {
+    boolean existsByObjectIdAndObjectTypeAndUserIdAndEndpointIsNull(long objectId, ObjectType type, long userId);
+
     @Query("select count(u)>0 from UserBelong u where u.objectId=?1 and u.objectType=?2 and u.userId=?3 and u.userTypeCode=?4")
     boolean exists(long objectId, ObjectType type, long userId, String code);
 

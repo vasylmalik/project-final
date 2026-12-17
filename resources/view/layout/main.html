@@ -7,6 +7,19 @@
         <meta content="width=device-width, initial-scale=1" name="viewport">
         <meta name="title" th:content="${title}"/>
         <meta name="Description" th:content="${descr}"/>
+        <meta name="jwt-token"
+              th:if="${jwtAccessToken != null}"
+              th:content="${jwtAccessToken}">
+
+        <meta name="csrf-token"
+              th:if="${_csrf != null}"
+              th:content="${_csrf.token}">
+
+        <meta name="csrf-header"
+              th:if="${_csrf != null}"
+              th:content="${_csrf.headerName}">
+        <script src="/static/jquery/js/jquery.min.js"></script>
+        <script src="/static/js/auth.js?v=2"></script>
 
         <title th:text="${title}"></title>
         <link href="/static/images/icon/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
@@ -61,7 +74,6 @@
         <div th:replace="~{/layout/footer :: footer}"></div>
     </div>
     </body>
-    <script src="/static/jquery/js/jquery.min.js"></script>
     <script>
         $([[${activeMenuItem}]]).addClass('active');
     </script>

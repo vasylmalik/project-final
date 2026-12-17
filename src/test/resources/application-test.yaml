@@ -1,8 +1,31 @@
-spring.cache.type: none
 spring:
-  init:
-    mode: always
+  cache.type: none
   datasource:
-    url: jdbc:postgresql://localhost:5433/jira-test
-    username: jira
-    password: JiraRush
+    url: jdbc:h2:mem:jira-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;NON_KEYWORDS=VALUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  liquibase:
+    change-log: classpath:db/changelog-h2.sql
+
+# Non-secret values for Spring beans that initialize OAuth and mail configuration.
+secrets:
+  jwt:
+    key: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+  github:
+    client-id: test-github
+    client-secret: test-only
+  google:
+    client-id: test-google
+    client-secret: test-only
+  gitlab:
+    client-id: test-gitlab
+    client-secret: test-only
+  mail:
+    host: localhost
+    port: 1025
+    username: sender@example.invalid
+    password: test-only
+    auth: false
+    starttls: false
+  test-mail: recipient@example.invalid

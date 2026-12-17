@@ -6,4 +6,12 @@ logs
 attachments
 *.patch
 
+/pgdata/
+/pgdata-test/
+/logs/
+/diagnostics.md
+/target/
 
+.env
+.env.*
+!.env.example

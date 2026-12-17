@@ -9,7 +9,7 @@
     <appMain>
         <div class="modal fade" id="changePasswordModal">
             <div class="modal-dialog modal-dialog-centered">
-                <form action="/ui/user/change-password" method="post">
+                <form data-jwt-form th:action="@{/ui/user/change-password}" method="post">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="text-center">Change password</h5>
@@ -53,7 +53,7 @@
                 <div class="alert alert-danger" role="alert" th:if="${userError != null}" th:text="${userError}"></div>
                 <div class="alert alert-success" role="alert" th:if="${userSuccess != null}"
                      th:text="${userSuccess}"></div>
-                <form action="/ui/user" id="userForm" method="post">
+                <form data-jwt-form th:action="@{/ui/user}" id="userForm" method="post">
                     <div class="mb-3 row">
                         <div class="col-md-2">
                             <label class="col-form-label" for="email">Email</label>
@@ -99,7 +99,7 @@
         <div class="card">
             <div class="card-header"><h4>Profile</h4></div>
             <div class="card-body">
-                <form action="/ui/profile" id="profileForm" method="post">
+                <form data-jwt-form th:action="@{/ui/profile}" id="profileForm" method="post">
                     <div class="alert alert-danger" role="alert" th:if="${profileError != null}"
                          th:text="${profileError}"></div>
                     <div class="alert alert-success" role="alert" th:if="${profileSuccess != null}"
