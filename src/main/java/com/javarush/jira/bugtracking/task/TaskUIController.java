@@ -1,6 +1,7 @@
 package com.javarush.jira.bugtracking.task;
 
 import com.javarush.jira.bugtracking.Handlers;
+import com.javarush.jira.bugtracking.attachment.AttachmentAccess;
 import com.javarush.jira.bugtracking.ObjectType;
 import com.javarush.jira.bugtracking.attachment.AttachmentRepository;
 import com.javarush.jira.bugtracking.task.to.ActivityTo;
@@ -31,7 +32,7 @@ public class TaskUIController {
     private final TaskService service;
     private final AttachmentRepository attachmentRepository;
     private final Handlers.ActivityHandler activityHandler;
-    private final Handlers.AttachmentHandler attachmentHandler;
+    private final AttachmentAccess attachmentAccess;
     private final Handlers.TaskHandler taskHandler;
 
     @GetMapping("/{id}")
@@ -88,7 +89,7 @@ public class TaskUIController {
             model.addAttribute("comments", comments);
             model.addAttribute("activities", activityTos);
             if (!taskTo.isNew()) {
-                model.addAttribute("attachs", attachmentHandler.getRepository().getAllForObject(taskTo.id(), ObjectType.TASK));
+                model.addAttribute("attachs", attachmentAccess.visible(taskTo.id(), ObjectType.TASK));
             }
             return "task-edit";
         }
@@ -109,7 +110,7 @@ public class TaskUIController {
         taskTo.getActivityTos().removeAll(comments);
         model.addAttribute("task", taskTo);
         model.addAttribute("comments", comments);
-        model.addAttribute("attachs", attachmentHandler.getRepository().getAllForObject(taskTo.id(), ObjectType.TASK));
+        model.addAttribute("attachs", attachmentAccess.visible(taskTo.id(), ObjectType.TASK));
         model.addAttribute("activities", taskTo.getActivityTos());
     }
 

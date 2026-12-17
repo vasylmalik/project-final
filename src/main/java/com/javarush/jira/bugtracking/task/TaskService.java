@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -40,6 +41,33 @@ public class TaskService {
     private final SprintRepository sprintRepository;
     private final TaskExtMapper extMapper;
     private final UserBelongRepository userBelongRepository;
+
+    @Transactional(readOnly = true)
+    public Duration getDevelopmentDuration(Task task) {
+        return durationBetween(task, "in_progress", "ready_for_review");
+    }
+
+    @Transactional(readOnly = true)
+    public Duration getTestingDuration(Task task) {
+        return durationBetween(task, "ready_for_review", "done");
+    }
+
+    private Duration durationBetween(Task task, String startStatus, String endStatus) {
+        var history = activityHandler.getRepository()
+                .findByTaskIdAndStatusCodeIsNotNullAndUpdatedIsNotNullOrderByUpdatedAscIdAsc(task.id());
+        Duration total = Duration.ZERO;
+        LocalDateTime start = null;
+        for (Activity activity : history) {
+            String status = activity.getStatusCode();
+            if (startStatus.equals(status) && start == null) {
+                start = activity.getUpdated();
+            } else if (endStatus.equals(status) && start != null) {
+                total = total.plus(Duration.between(start, activity.getUpdated()));
+                start = null;
+            }
+        }
+        return total;
+    }
 
     @Transactional
     public void changeStatus(long taskId, String statusCode) {
@@ -142,7 +170,6 @@ public class TaskService {
         }
     }
 
-    // TODO #7: Validate and add a tag to an existing task.
     @Transactional
     public void addTag(long taskId, String tag) {
         if (tag == null || tag.isBlank()) {

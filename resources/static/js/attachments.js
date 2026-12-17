@@ -19,9 +19,11 @@ function getAttachments() {
         data: `objectId=${objectId}&type=${objectType}`
     }).done(atts => {
         atts.forEach(att => {
-            let row = `<tr><th><a href="/api/attachments/download/${att.id}" download>${att.name}</a> (<a href="/api/attachments/download/${att.id}" target="_blank">open</a>)</th>
+            let row = `<tr><th><a href="/api/attachments/download/${att.id}" download></a> (<a href="/api/attachments/download/${att.id}" target="_blank">open</a>)</th>
                 <th><a href="#" id="delete-att" onclick="deleteAtt(${att.id})"><span class="fa fa-remove"></span></a></th></tr>`;
-            $('#table-body').append(row);
+            const element = $(row);
+            element.find('a[download]').text(att.name);
+            $('#table-body').append(element);
         });
     });
 }
@@ -44,7 +46,7 @@ $('#upload-btn').on('click', (e) => {
         cache: false,
         processData: false,
         success: function (response) {
-            successNoty(`File: ${response.name}  uploaded`)
+            successNoty("File uploaded")
             $('#table-body').empty();
             getAttachments();
         },

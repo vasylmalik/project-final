@@ -10,6 +10,7 @@ import java.util.UUID;
 @Getter
 @ToString
 public class ResetData implements Serializable {
+    @ToString.Exclude
     private final String token;
     private final String email;
 

@@ -20,7 +20,6 @@ public class MailListeners {
     private final MailService mailService;
     private final AppProperties appProperties;
 
-    // TODO #11: Pass selected locale to confirmation email
     @EventListener
     public void confirmRegistration(RegistrationConfirmEvent event) {
         String confirmationUrl = appProperties.getHostUrl()
@@ -38,7 +37,6 @@ public class MailListeners {
         );
     }
 
-    // TODO #11: Pass selected locale to password reset email
     @EventListener
     public void resetPassword(PasswordResetEvent event) {
         String resetUrl = appProperties.getHostUrl()

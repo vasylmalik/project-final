@@ -77,7 +77,6 @@ public class MailService {
         return result;
     }
 
-    // TODO #11: Render email using the selected language
     String getContent(String template, Map<String, Object> params) {
         Locale locale = Locale.ENGLISH;
 

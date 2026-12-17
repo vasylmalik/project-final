@@ -21,6 +21,7 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws ServletException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         try {
             HandlerExecutionChain handler = mapping.getHandler(request);
             resolver.resolveException(request, response, handler == null ? null : handler.getHandler(), authException);

@@ -53,6 +53,25 @@ class TaskControllerTest extends AbstractControllerTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
+    @WithUserDetails(USER_MAIL)
+    void durationsUseOnlyTimestampedStatusChangesForTheRequestedTask() throws Exception {
+        jdbcTemplate.update("delete from activity where task_id=1");
+        jdbcTemplate.update("""
+                insert into activity(author_id,task_id,updated,status_code) values
+                (1,1,'2025-01-01 12:00:00','done'),
+                (1,1,'2025-01-01 09:00:00','in_progress'),
+                (1,1,'2025-01-01 09:01:00',null),
+                (1,1,'2025-01-01 11:00:00','ready_for_review'),
+                (1,1,'2025-01-01 11:30:00','test'),
+                (1,1,null,'done')
+                """);
+        perform(MockMvcRequestBuilders.get("/api/tasks/1/durations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.developmentSeconds").value(7200))
+                .andExpect(jsonPath("$.testingSeconds").value(3600));
+    }
+
+    @Test
     @WithUserDetails(value = USER_MAIL)
     void get() throws Exception {
         get(TASK1_ID, taskToFull1);
@@ -597,7 +616,6 @@ class TaskControllerTest extends AbstractControllerTest {
                         .format("Not found assignment with userType=%s for task {%d} for user {%d}", TASK_DEVELOPER, TASK1_ID, ADMIN_ID))));
     }
 
-    // TODO #7: Verify successful tag addition.
     @Test
     @WithUserDetails(value = USER_MAIL)
     void addTag() throws Exception {
@@ -613,7 +631,6 @@ class TaskControllerTest extends AbstractControllerTest {
         assertEquals(1, countTags(TASK1_ID, tag));
     }
 
-    // TODO #7: Verify duplicate tags are not stored.
     @Test
     @WithUserDetails(value = USER_MAIL)
     void addDuplicateTag() throws Exception {
@@ -629,7 +646,6 @@ class TaskControllerTest extends AbstractControllerTest {
         assertEquals(1, countTags(TASK1_ID, tag));
     }
 
-    // TODO #7: Verify invalid tag values are rejected.
     @ParameterizedTest
     @ValueSource(strings = {
             " ",
@@ -644,7 +660,6 @@ class TaskControllerTest extends AbstractControllerTest {
                 .andExpect(status().isUnprocessableEntity());
     }
 
-    // TODO #7: Verify nonexistent task handling.
     @Test
     @WithUserDetails(value = USER_MAIL)
     void addTagToNonexistentTask() throws Exception {
@@ -654,7 +669,6 @@ class TaskControllerTest extends AbstractControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    // TODO #7: Verify authentication is required.
     @Test
     void addTagUnauthorized() throws Exception {
         perform(MockMvcRequestBuilders.post(
@@ -663,7 +677,6 @@ class TaskControllerTest extends AbstractControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    // TODO #7: Verify tag persistence directly in the database.
     private int countTags(long taskId, String tag) {
         return jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM task_tag WHERE task_id = ? AND tag = ?",

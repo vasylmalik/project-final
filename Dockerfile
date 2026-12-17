@@ -1,4 +1,3 @@
-# TODO #9: Build JiraRush
 FROM maven:3.9-eclipse-temurin-17 AS build
 
 WORKDIR /app
@@ -10,7 +9,6 @@ COPY resources ./resources
 # Cache Maven dependencies between builds
 RUN --mount=type=cache,target=/root/.m2 mvn -B clean verify
 
-# TODO #9: Run JiraRush
 FROM eclipse-temurin:17-jre
 
 WORKDIR /app

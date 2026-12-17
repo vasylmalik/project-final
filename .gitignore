@@ -12,3 +12,6 @@ attachments
 /diagnostics.md
 /target/
 
+.env
+.env.*
+!.env.example

@@ -333,3 +333,41 @@ create unique index UK_USER_BELONG on USER_BELONG (OBJECT_ID, OBJECT_TYPE, USER_
 --changeset jirarush:remove_vk_profile_contacts
 delete from CONTACT where CODE = 'vk';
 delete from REFERENCE where REF_TYPE = 0 and CODE = 'vk';
+
+--changeset jirarush:duration_example dbms:postgresql
+-- A disposable example is explicitly enabled on the migration connection.
+-- Generated keys keep every history row attached to the new sample task.
+WITH sample_project AS (
+    INSERT INTO project(code, title, description, type_code)
+    SELECT 'duration_example', 'Duration example', 'Disposable duration fixture', 'scrum'
+    WHERE current_setting('jirarush.duration_example', true) = 'on'
+    RETURNING id
+), sample_task AS (
+    INSERT INTO task(title, type_code, status_code, project_id)
+    SELECT 'Duration example', 'task', 'done', id FROM sample_project
+    RETURNING id
+), sample_author AS (
+    INSERT INTO users(display_name, email, first_name, password, endpoint)
+    SELECT 'Duration example', 'duration@example.invalid', 'Example', 'disabled', now() FROM sample_project
+    RETURNING id
+)
+INSERT INTO activity(task_id, author_id, updated, status_code)
+SELECT t.id, a.id, event.updated, event.status_code
+FROM sample_task t CROSS JOIN sample_author a CROSS JOIN (VALUES
+    (timestamp '2025-01-01 09:00', 'in_progress'),
+    (timestamp '2025-01-01 11:00', 'test'),
+    (timestamp '2025-01-01 11:30', 'done')
+) AS event(updated, status_code);
+
+--changeset jirarush:correct_duration_example_milestone dbms:postgresql
+UPDATE activity AS event
+SET status_code = 'ready_for_review'
+FROM task, project, users
+WHERE event.task_id = task.id
+  AND task.project_id = project.id
+  AND event.author_id = users.id
+  AND project.code = 'duration_example'
+  AND task.title = 'Duration example'
+  AND users.email = 'duration@example.invalid'
+  AND event.updated = timestamp '2025-01-01 11:00'
+  AND event.status_code = 'test';

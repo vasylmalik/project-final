@@ -2,7 +2,6 @@
 <html lang="en" th:lang="${#locale.language}"
       xmlns:th="http://www.thymeleaf.org">
 
-<!-- TODO #11: Localize home page -->
 
 <th:block th:replace="~{layout/main::page(title=#{home.title},appMain=~{::appMain})}">
     <appMain>
@@ -14,7 +13,7 @@
         </div>
 
         <div th:if="${authUser} != null">
-            <form action="/ui/logout" method="post">
+            <form data-jwt-form th:action="@{/ui/logout}" method="post">
                 <button class="btn btn-primary btn-lg mt-3"
                         type="submit"
                         th:text="#{home.logout}">

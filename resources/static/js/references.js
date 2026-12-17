@@ -9,7 +9,7 @@ selectReftype.addEventListener('change', () => {
 })
 
 function deleteRef(type, code) {
-    fetch(
+    authFetch(
         `/api/admin/refs/${type}/${code}`, {
             method: 'DELETE',
         }
@@ -29,7 +29,7 @@ function deleteRef(type, code) {
 }
 
 function updateRef(type, code, title) {
-    fetch(
+    authFetch(
         `/api/admin/refs/${type}/${code}?title=${title}`, {
             method: 'PUT'
         }
@@ -49,7 +49,7 @@ function updateRef(type, code, title) {
 }
 
 function createRef(ref) {
-    fetch(
+    authFetch(
         `/api/admin/refs`, {
             method: 'POST',
             body: JSON.stringify(ref),
@@ -78,7 +78,7 @@ function getRefsByType(refType) {
     while (table.rows.length > 0) {
         table.deleteRow(0);
     }
-    let fetchRes = fetch(
+    let fetchRes = authFetch(
         `/api/admin/refs/${refType}`, {
             method: 'GET'
         }

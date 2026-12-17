@@ -10,7 +10,6 @@ import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 
 import java.util.Locale;
 
-// TODO #11: Configure application localization
 @Configuration
 public class LocaleConfig implements WebMvcConfigurer {
 

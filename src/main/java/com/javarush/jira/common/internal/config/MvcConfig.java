@@ -1,6 +1,7 @@
 package com.javarush.jira.common.internal.config;
 
 import com.javarush.jira.login.AuthUser;
+import com.javarush.jira.login.internal.jwt.JwtService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -9,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.ui.ModelMap;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.context.request.WebRequestInterceptor;
 import org.springframework.web.filter.ForwardedHeaderFilter;
@@ -31,6 +33,7 @@ import java.util.Properties;
 @Slf4j
 public class MvcConfig implements WebMvcConfigurer {
     private final AppProperties appProperties;
+    private final JwtService jwtService;
 
     // Add authUser to view model
     private final HandlerInterceptor authInterceptor = new WebRequestHandlerInterceptorAdapter(new WebRequestInterceptor() {
@@ -40,6 +43,11 @@ public class MvcConfig implements WebMvcConfigurer {
                 AuthUser authUser = AuthUser.safeGet();
                 if (authUser != null) {
                     model.addAttribute("authUser", authUser);
+                    String authorization = request.getHeader("Authorization");
+                    // Keep the existing bearer expiry when re-rendering a submitted form.
+                    String token = authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)
+                            ? authorization.substring(7).trim() : jwtService.generateToken(authUser.id());
+                    request.setAttribute("jwtAccessToken", token, RequestAttributes.SCOPE_REQUEST);
                 }
             }
         }

@@ -10,6 +10,8 @@ spring:
 
 # Non-secret values for Spring beans that initialize OAuth and mail configuration.
 secrets:
+  jwt:
+    key: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
   github:
     client-id: test-github
     client-secret: test-only

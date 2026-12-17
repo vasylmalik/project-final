@@ -40,6 +40,12 @@ public class TaskController {
     private final Handlers.ActivityHandler activityHandler;
     private final UserBelongRepository userBelongRepository;
 
+    @GetMapping("/{id}/durations")
+    public TaskDurations durations(@PathVariable long id) {
+        Task task = handler.getRepository().getExisted(id);
+        return new TaskDurations(taskService.getDevelopmentDuration(task).toSeconds(),
+                taskService.getTestingDuration(task).toSeconds());
+    }
 
     @GetMapping("/{id}")
     public TaskToFull get(@PathVariable long id) {
@@ -157,7 +163,6 @@ public class TaskController {
         }
     }
 
-    // TODO #7: Provide a REST endpoint for adding task tags.
     @PostMapping("/{id}/tags")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void addTag(@PathVariable long id, @RequestParam String tag) {

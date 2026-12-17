@@ -19,7 +19,6 @@ class LocalizationTest extends AbstractControllerTest {
     @Autowired
     private MailService mailService;
 
-    // TODO #11: Verify localized home page
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk"})
     void localizeHomePage(String language) throws Exception {
@@ -32,7 +31,6 @@ class LocalizationTest extends AbstractControllerTest {
                 .andExpect(content().string(containsString(expected)));
     }
 
-    // TODO #11: Verify both localized email templates
     @ParameterizedTest
     @ValueSource(strings = {"en", "uk"})
     void localizeEmailTemplates(String language) {
